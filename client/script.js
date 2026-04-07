@@ -12,15 +12,22 @@
 (function () {
   'use strict';
 
-  const config = window.CHAT_CONFIG;
-  if (!config) throw new Error('CHAT_CONFIG not defined');
+  const defaultConfig = window.CHAT_CONFIG;
+  if (!defaultConfig) throw new Error('CHAT_CONFIG not defined');
 
   const socket = io();
 
+  // ── State ──
+  const config = {
+    id: defaultConfig.id,
+    role: defaultConfig.role,
+  };
+
   // ── DOM refs (set up per-role after DOMContentLoaded) ──
   let messagesArea, messageInput, sendBtn, endBtn, statusBadge, statusText, idleScreen, chatView;
+  let nameModal, nameInput, nameSubmitBtn;
 
-  // ── State ──
+  // ── Current session ──
   let currentSession = null;
 
   // ── Helpers ──
@@ -92,7 +99,6 @@
 
   socket.on('connect', () => {
     console.log('[connected]', socket.id);
-    register();
     setStatus(config.role === 'agent' ? 'Online — Waiting' : 'Connected', '');
   });
 
@@ -115,6 +121,14 @@
 
   socket.on('no_agent_available', (data) => {
     appendMessage(data.message || 'No agent available', 'system');
+  });
+
+  socket.on('queued_for_chat', (data) => {
+    appendMessage(data.message || `You are in queue at position ${data.position}`, 'system');
+  });
+
+  socket.on('agent_disconnected', (data) => {
+    appendMessage(data.message || 'Agent disconnected', 'system');
   });
 
   socket.on('chat_ended', (data) => {
@@ -146,6 +160,12 @@
 
   // ── DOM ready ──
   document.addEventListener('DOMContentLoaded', () => {
+    // Set up modal elements
+    nameModal = $('#name-modal');
+    nameInput = $('#name-input');
+    nameSubmitBtn = $('#name-submit-btn');
+
+    // Set up chat container elements
     messagesArea = $('#messages-area');
     messageInput = $('#message-input');
     sendBtn = $('#send-btn');
@@ -154,6 +174,39 @@
     statusText = $('#status-text');
     idleScreen = $('#idle-screen');
     chatView = $('#chat-view');
+
+    // Handle name submission
+    if (nameSubmitBtn && nameInput) {
+      nameSubmitBtn.addEventListener('click', () => {
+        const enteredName = nameInput.value.trim();
+        if (!enteredName) {
+          nameInput.focus();
+          return;
+        }
+        // Update config with user-entered name
+        config.id = enteredName;
+        // Update subtitle in header
+        const subtitleEl = document.querySelector('.subtitle');
+        if (subtitleEl) subtitleEl.textContent = enteredName;
+        // Hide modal and show chat container
+        if (nameModal) nameModal.style.display = 'none';
+        const chatContainer = $('#chat-container');
+        if (chatContainer) chatContainer.style.display = '';
+        // Connect to socket
+        register();
+      });
+
+      // Allow Enter key to submit name
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          nameSubmitBtn.click();
+        }
+      });
+
+      // Focus on input for better UX
+      nameInput.focus();
+    }
 
     // Send button
     if (sendBtn) {

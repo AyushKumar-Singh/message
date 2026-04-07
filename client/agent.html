@@ -9,13 +9,23 @@
 </head>
 <body>
 
-  <div class="chat-container" id="chat-container">
+  <!-- Name Input Modal -->
+  <div class="modal" id="name-modal" style="display:flex;">
+    <div class="modal-content">
+      <h2>Agent Dashboard</h2>
+      <p>Please enter your agent name:</p>
+      <input type="text" id="name-input" placeholder="Enter your agent name" autocomplete="off" />
+      <button class="btn btn-primary" id="name-submit-btn">Continue</button>
+    </div>
+  </div>
+
+  <div class="chat-container" id="chat-container" style="display:none;">
 
     <!-- Header -->
     <div class="chat-header">
       <div class="title-group">
         <h1>🎧 Agent Dashboard</h1>
-        <span class="subtitle">agent_1</span>
+        <span class="subtitle"></span>
       </div>
       <div class="header-actions">
         <button class="btn btn-danger btn-end" id="end-btn" style="display:none;">End Chat</button>
